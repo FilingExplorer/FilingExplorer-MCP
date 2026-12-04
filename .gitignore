@@ -9,3 +9,6 @@ build/
 .coverage
 .env
 .DS_Store
+
+# Local notes and working documents.
+.local/
