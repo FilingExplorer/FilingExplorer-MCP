@@ -9,3 +9,4 @@ build/
 .coverage
 .env
 .DS_Store
+.local/

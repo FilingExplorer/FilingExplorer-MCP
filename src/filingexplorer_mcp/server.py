@@ -16,7 +16,11 @@ from filingexplorer_mcp.formatting import page_note, slice_text, to_text
 
 DISCLAIMER = "0.x: tool names, parameters and outputs may change between minor versions."
 
-INSTRUCTIONS = f"""FilingExplorer: data from public SEC filings.
+INSTRUCTIONS = f"""FilingExplorer provides public SEC filing data and the user's own watchlists.
+Resolve names with `search`, then use the returned identifiers with specific tools.
+Check reporting periods, units and coverage caveats; filing data is not live market data.
+Change watchlists only when the user requests it; updates replace existing fields and
+deletions remove data. Reuse identifiers and request only the pages needed.
 
 Covers company profiles and filing lists, reported financials, verbatim filing text
 (documents and 10-K/10-Q sections), Form 13-F institutional holdings, Form 4 insider
@@ -31,19 +35,24 @@ Typical flow:
 Outputs are compact YAML-like text. Long lists are paginated with `limit`/`offset`;
 long texts are windowed with `offset`/`max_chars`. Figures come from the filings as
 reported; check the period and units shown with each value.
+Use returned source URLs and accession numbers when citing filings. Preserve warnings
+and distinguish missing data from zero. Follow split-adjustment guidance in the
+financials tool before comparing per-share figures across periods. On rate-limit
+errors, respect the retry guidance instead of repeatedly calling the same tool.
 
 {DISCLAIMER}"""
 
 mcp = FastMCP("filingexplorer", instructions=INSTRUCTIONS)
 mcp._mcp_server.version = __version__  # report this package's version to clients
 
-READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
-WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True)
+READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True)
+ACCOUNT_READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 UPDATE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=True
+    readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
 )
 DELETE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=True
+    readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
 )
 
 _ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
@@ -882,7 +891,7 @@ def _watchlist_path(watchlist: str) -> str:
     return f"/v1/lists/{segment(watchlist.strip())}"
 
 
-@tool(READ)
+@tool(ACCOUNT_READ)
 async def list_watchlists() -> str:
     """List the signed-in user's watchlists with ids, names, notes and item counts."""
     data = await client.request("GET", "/v1/lists")
@@ -892,7 +901,7 @@ async def list_watchlists() -> str:
     return _render({"watchlists": lists})
 
 
-@tool(READ)
+@tool(ACCOUNT_READ)
 async def get_watchlist(
     watchlist: WatchlistRef,
     limit: Limit = None,

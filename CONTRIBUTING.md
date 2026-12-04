@@ -35,8 +35,10 @@ python3 scripts/scrub_check.py --tree --generic-only
 
 ## Pull requests
 
-- Run `uv run ruff check .`, `uv run ruff format --check .` and `uv run pytest` before opening a
+- Run `uv run ruff check .`, `uv run ruff format --check .` and `uv run pytest -m "not live"` before opening a
   pull request.
+- Live checks are separate and consume API requests. The full live suite also modifies a
+  temporary watchlist; see the read-only check in [Development](README.md#development).
 - Every pull request needs a maintainer's publication review before it is merged. The reviewer
   checks the diff, the commit messages and the commit identities, and runs the full check.
 - Fill in the checklist in the pull request template.
